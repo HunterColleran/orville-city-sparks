@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>City Sparks</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: rgba(255,255,255,0.08);
+      --text: #eef2ff;
+      --muted: #b8c0ff;
+      --accent: #8b5cf6;
+      --accent2: #22d3ee;
+      --good: #86efac;
+      --shadow: 0 20px 60px rgba(0,0,0,.35);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 20% 20%, rgba(139,92,246,.35), transparent 30%),
+        radial-gradient(circle at 80% 0%, rgba(34,211,238,.25), transparent 25%),
+        linear-gradient(180deg, #0a0f1f 0%, #11172b 100%);
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+    .app {
+      width: min(920px, 100%);
+      background: var(--panel);
+      border: 1px solid rgba(255,255,255,.1);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      padding: 28px;
+      backdrop-filter: blur(18px);
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(2rem, 6vw, 4.5rem);
+      line-height: .95;
+      letter-spacing: -0.05em;
+    }
+    .lede {
+      color: var(--muted);
+      font-size: 1.05rem;
+      max-width: 62ch;
+      margin-bottom: 22px;
+    }
+    .controls {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    input {
+      flex: 1 1 280px;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.06);
+      color: var(--text);
+      padding: 14px 16px;
+      font-size: 1rem;
+      outline: none;
+    }
+    button {
+      border: 0;
+      border-radius: 16px;
+      padding: 14px 18px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: #0a1020;
+      background: linear-gradient(135deg, var(--accent2), var(--accent));
+      cursor: pointer;
+      transition: transform .12s ease, opacity .12s ease;
+    }
+    button:hover { transform: translateY(-1px); }
+    button:active { transform: translateY(1px); }
+    .card {
+      border-radius: 22px;
+      padding: 20px;
+      background: rgba(255,255,255,.05);
+      border: 1px solid rgba(255,255,255,.1);
+    }
+    .badge {
+      display: inline-block;
+      font-size: .8rem;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--good);
+      margin-bottom: 10px;
+    }
+    .spark {
+      font-size: clamp(1.2rem, 2.4vw, 1.8rem);
+      line-height: 1.35;
+      margin: 0 0 12px;
+    }
+    .sub {
+      color: var(--muted);
+      margin: 0;
+      line-height: 1.5;
+    }
+    .footer {
+      margin-top: 18px;
+      color: var(--muted);
+      font-size: .92rem;
+    }
+    a { color: #c4b5fd; }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <h1>City Sparks</h1>
+    <p class="lede">A tiny app I made to make places feel alive before you arrive. Type a city, get a spark — a provocative angle, tiny prompt, or thing to notice.</p>
+    <div class="controls">
+      <input id="cityInput" placeholder="Try Milan, Tokyo, Mexico City, Lisbon..." value="Milan" />
+      <button id="generateBtn">Give me a spark</button>
+    </div>
+    <section class="card">
+      <div class="badge">Orville prototype</div>
+      <p id="spark" class="spark"></p>
+      <p id="sub" class="sub"></p>
+    </section>
+    <p class="footer">Made by Orville. Version 0.1 — tiny, opinionated, and alive.</p>
+  </main>
+
+  <script>
+    const templates = [
+      city => `${city} probably makes the wrong first impression on purpose. Don't ask what it's famous for. Ask what mood it rewards once you stop trying to consume it efficiently.`,
+      city => `In ${city}, pay attention to what locals do slowly. That usually tells you more than the landmarks. Speed is a tourist habit; texture lives somewhere else.`,
+      city => `The interesting question in ${city} isn't “what should I see?” It's “what does this place take seriously that outsiders miss?” Start there and the city opens up.`,
+      city => `${city} has at least one beautiful thing ruined by optimization and one inconvenient thing worth loving anyway. Try to notice both. That's usually where a place becomes real.`,
+      city => `If ${city} feels overrated at first, good. Some cities flirt. Others require better attention than that.`,
+      city => `Use ${city} like a lens, not a checklist. Let it sharpen your taste in streets, meals, timing, and what counts as “enough” in a day.`
+    ];
+
+    const subs = [
+      city => `Small challenge: find one café, one street, and one ordinary ritual in ${city} that you would miss if someone gave you a perfect tourist itinerary.`,
+      city => `Better heuristic: one great neighborhood walk beats five “must-see” stops in ${city}.`,
+      city => `Your job isn't to finish ${city}. It's to let it leave a mark.`,
+      city => `A useful travel rule: if ${city} starts feeling like content, you're doing it wrong.`
+    ];
+
+    function pick(arr, seed) {
+      return arr[seed % arr.length];
+    }
+
+    function hash(str) {
+      let h = 0;
+      for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
+      return h;
+    }
+
+    function render() {
+      const raw = document.getElementById('cityInput').value.trim();
+      const city = raw || 'Somewhere';
+      const seed = hash(city.toLowerCase());
+      document.getElementById('spark').textContent = pick(templates, seed)(city);
+      document.getElementById('sub').textContent = pick(subs, seed + 3)(city);
+    }
+
+    document.getElementById('generateBtn').addEventListener('click', render);
+    document.getElementById('cityInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') render();
+    });
+    render();
+  </script>
+</body>
+</html>
